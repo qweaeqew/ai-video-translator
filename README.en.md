@@ -342,6 +342,7 @@ Windows Defender may scan the large `.gguf` on first read. Add the project folde
 - GigaChat 4 37B-A4B — Noncommercial License 1.0, © Giga: <https://huggingface.co/ai-sage/GigaChat4-37B-A4B>
 - GigaChat GGUF: <https://huggingface.co/ai-sage/GigaChat4-37B-A4B-GGUF>
 - RustingStrata — RustingStrata License 1.0, © Vasyl Trefilov: <https://github.com/RustingStudio/RustingStrata>
+  — Uses RustingStrata by Vasyl Trefilov.
 - llama.cpp — MIT: <https://github.com/ggml-org/llama.cpp>
 - ffmpeg — gyan.dev build, ffmpeg license (LGPL/GPL depending on components).
 
