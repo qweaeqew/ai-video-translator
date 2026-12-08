@@ -21,7 +21,7 @@ from .ffmpeg_tools import (
     probe_media,
 )
 from .languages import LANGUAGES
-from .llama_backend import MODEL_LICENSE, MODEL_SIZE_GB
+from .llama_backend import ENGINE_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
 from .subtitles import (
     build_cues,
     to_ass,
@@ -420,6 +420,7 @@ def translate_video(options: JobOptions) -> Iterator[ProgressEvent]:
             "asr": "GigaAM-Multilingual-v2 (RNN-T)",
             "translation": MODEL_LABEL,
             "translation_license": MODEL_LICENSE,
+            "translation_engine": ENGINE_LABEL,
         },
         "glossary": (
             {"name": glossary.name, "entries": len(glossary.entries)}

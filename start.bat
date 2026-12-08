@@ -20,10 +20,18 @@ if not exist "bin\ffprobe.exe" (
   pause
   exit /b 1
 )
-if not exist "llama\llama-server.exe" (
-  echo [ERROR] llama\llama-server.exe not found. Run install.bat.
-  pause
-  exit /b 1
+if /I "%VT_MT_PROFILE%"=="hy-mt3" (
+  if not exist "llama\llama-server.exe" (
+    echo [ERROR] llama\llama-server.exe not found. Run install.bat.
+    pause
+    exit /b 1
+  )
+) else (
+  if not exist "strata\rustingstrata.exe" (
+    echo [ERROR] strata\rustingstrata.exe not found. Run install.bat.
+    pause
+    exit /b 1
+  )
 )
 if not defined VT_PORT set VT_PORT=7860
 

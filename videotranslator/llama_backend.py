@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from .config import LLAMA_DIR, LOGS_DIR, MODELS_DIR, ROOT_DIR
+from .config import LLAMA_DIR, LOGS_DIR, MODELS_DIR, ROOT_DIR, STRATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ class ModelProfile:
     min_bytes: int
     prompt_style: str
     license_name: str
+    engine: str = "llama"
     extra_server_args: tuple[str, ...] = ()
     reasoning_off: bool = False
 
@@ -45,16 +46,8 @@ PROFILES: dict[str, ModelProfile] = {
         min_bytes=20_000_000_000,
         prompt_style="chat",
         license_name="Noncommercial License 1.0",
-        extra_server_args=(
-            "--alias",
-            "gigachat",
-            "--fit",
-            "off",
-            "-fa",
-            "on",
-            "--reasoning-format",
-            "deepseek",
-        ),
+        engine="strata",
+        extra_server_args=(),
         reasoning_off=True,
     ),
     "hy-mt3": ModelProfile(
@@ -83,6 +76,7 @@ MODEL_LICENSE = PROFILE.license_name
 MODEL_REPO = PROFILE.repo
 MODEL_FILE = PROFILE.local_name
 MODEL_MIN_BYTES = PROFILE.min_bytes
+ENGINE_LABEL = "RustingStrata" if PROFILE.engine == "strata" else "llama.cpp"
 
 
 def active_profile() -> ModelProfile:
@@ -189,6 +183,23 @@ def model_path() -> Path:
 
 
 def server_binary() -> Path:
+    if PROFILE.engine == "strata":
+        override = os.environ.get("VT_STRATA_BINARY")
+        if override:
+            return Path(override).expanduser()
+        local = STRATA_DIR / ("rustingstrata.exe" if os.name == "nt" else "rustingstrata")
+        if local.is_file():
+            return local
+        import shutil
+
+        found = shutil.which("rustingstrata")
+        if found:
+            return Path(found)
+        raise RuntimeError(
+            "rustingstrata не найден. Запустите install.bat или скачайте "
+            "RustingStrata и положите rustingstrata.exe в папку strata."
+        )
+
     override = os.environ.get("VT_LLAMA_SERVER")
     if override:
         return Path(override).expanduser()
@@ -260,7 +271,7 @@ def _free_port() -> int:
 
 
 def _last_log_lines(limit: int = 25) -> str:
-    log_path = LOGS_DIR / "llama-server.log"
+    log_path = LOGS_DIR / "engine.log"
     try:
         text = log_path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -277,7 +288,7 @@ def _health(port: int, timeout: float = 2.0) -> bool:
 
 
 def start_server() -> int:
-    """Start llama-server with MoE experts on CPU and return its port."""
+    """Start the active translation engine and return its local port."""
     global _SERVER, _PORT, _LOG_HANDLE
     with _LOCK:
         if _SERVER is not None and _SERVER.poll() is None and _PORT and _health(_PORT):
@@ -289,36 +300,65 @@ def start_server() -> int:
         port = _free_port()
         ctx = int(os.environ.get("VT_MT_CTX", "4096"))
         threads = int(os.environ.get("VT_MT_THREADS", str(max(4, (os.cpu_count() or 8) - 2))))
-        n_cpu_moe = int(os.environ.get("VT_MT_CPU_MOE", "999"))
 
-        cmd = [
-            str(binary),
-            "-m",
-            str(path),
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "-c",
-            str(ctx),
-            "-ngl",
-            "999",
-            "--n-cpu-moe",
-            str(n_cpu_moe),
-            "-np",
-            "1",
-            "--jinja",
-            *PROFILE.extra_server_args,
-            "--no-webui",
-            "-t",
-            str(threads),
-            "-ub",
-            "512",
-            "-b",
-            "512",
-        ]
-        logger.info("Запускаю llama-server: %s", " ".join(cmd))
-        log_path = LOGS_DIR / "llama-server.log"
+        if PROFILE.engine == "strata":
+            backend = os.environ.get("VT_MT_BACKEND", "").strip()
+            vram_margin = os.environ.get("VT_MT_VRAM_MARGIN", "1024").strip()
+            mtp = os.environ.get("VT_MT_MTP", "").strip()
+            cmd = [
+                str(binary),
+                "serve",
+                "--model",
+                str(path),
+                "--gpu",
+                "--addr",
+                f"127.0.0.1:{port}",
+                "--ctx",
+                str(ctx),
+                "--no-webui",
+                "--alias",
+                PROFILE.key,
+                "--threads",
+                str(threads),
+            ]
+            if backend:
+                cmd.extend(["--backend", backend])
+            if vram_margin:
+                cmd.extend(["--vram-margin", vram_margin])
+            if mtp:
+                cmd.extend(["--mtp", mtp])
+            os.environ["STRATA_NO_UPDATE_CHECK"] = "1"
+            logger.info("Запускаю RustingStrata: %s", " ".join(cmd))
+        else:
+            n_cpu_moe = int(os.environ.get("VT_MT_CPU_MOE", "999"))
+            cmd = [
+                str(binary),
+                "-m",
+                str(path),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+                "-c",
+                str(ctx),
+                "-ngl",
+                "999",
+                "--n-cpu-moe",
+                str(n_cpu_moe),
+                "-np",
+                "1",
+                "--jinja",
+                *PROFILE.extra_server_args,
+                "--no-webui",
+                "-t",
+                str(threads),
+                "-ub",
+                "512",
+                "-b",
+                "512",
+            ]
+            logger.info("Запускаю llama-server: %s", " ".join(cmd))
+        log_path = LOGS_DIR / "engine.log"
         if _LOG_HANDLE is not None:
             try:
                 _LOG_HANDLE.close()
@@ -358,15 +398,15 @@ def start_server() -> int:
         while time.monotonic() < deadline:
             if _SERVER.poll() is not None:
                 raise RuntimeError(
-                    "llama-server завершился при загрузке модели. Лог:\n" + _last_log_lines()
+                    f"{ENGINE_LABEL} завершился при загрузке модели. Лог:\n" + _last_log_lines()
                 )
             if _health(port):
-                logger.info("llama-server готов на порту %d", port)
+                logger.info("%s готов на порту %d", ENGINE_LABEL, port)
                 return port
             time.sleep(2.0)
         stop_server()
         raise RuntimeError(
-            f"llama-server не загрузился за {timeout:.0f} секунд. Лог:\n" + _last_log_lines()
+            f"{ENGINE_LABEL} не загрузился за {timeout:.0f} секунд. Лог:\n" + _last_log_lines()
         )
 
 
@@ -410,7 +450,7 @@ def chat(
     system: str | None = None,
     reasoning: bool | None = None,
 ) -> str:
-    """Send one chat request to the local llama-server."""
+    """Send one chat request to the local inference engine."""
     port = start_server()
     messages = []
     if system:
@@ -424,7 +464,9 @@ def chat(
         "max_tokens": int(max_tokens),
         "stream": False,
     }
-    if PROFILE.reasoning_off:
+    if PROFILE.engine == "strata":
+        payload["reasoning_effort"] = "medium" if reasoning else "none"
+    elif PROFILE.reasoning_off:
         payload["chat_template_kwargs"] = {"reasoning": bool(reasoning) if reasoning is not None else False}
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
@@ -438,13 +480,13 @@ def chat(
             body = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:2000]
-        raise RuntimeError(f"llama-server вернул HTTP {exc.code}: {detail}") from exc
+        raise RuntimeError(f"{ENGINE_LABEL} вернул HTTP {exc.code}: {detail}") from exc
     except Exception as exc:
-        raise RuntimeError(f"Ошибка запроса к llama-server: {exc}") from exc
+        raise RuntimeError(f"Ошибка запроса к {ENGINE_LABEL}: {exc}") from exc
 
     try:
         parsed = json.loads(body)
         content = parsed["choices"][0]["message"]["content"]
     except Exception as exc:
-        raise RuntimeError(f"Неожиданный ответ llama-server: {body[:1000]}") from exc
+        raise RuntimeError(f"Неожиданный ответ {ENGINE_LABEL}: {body[:1000]}") from exc
     return str(content or "")

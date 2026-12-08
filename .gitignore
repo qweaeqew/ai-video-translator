@@ -6,6 +6,7 @@ cache/
 logs/
 models/
 llama/
+strata/
 dist/
 bin/*.exe
 *.wav

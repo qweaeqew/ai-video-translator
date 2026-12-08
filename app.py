@@ -32,7 +32,7 @@ from videotranslator.languages import (
     source_choices,
     target_choices,
 )
-from videotranslator.llama_backend import MODEL_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
+from videotranslator.llama_backend import ENGINE_LABEL, MODEL_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
 from videotranslator.pipeline import translate_video
 from videotranslator.types import JobOptions, JobResult
 
@@ -843,8 +843,8 @@ def build_ui() -> gr.Blocks:
 
         gr.HTML(
             f'<div class="vt-footer">GigaAM-Multilingual-v2 · MIT · '
-            f"{html.escape(MODEL_LABEL)} · {html.escape(MODEL_LICENSE)} · llama.cpp · "
-            "всё обрабатывается локально</div>"
+            f"{html.escape(MODEL_LABEL)} · {html.escape(MODEL_LICENSE)} · "
+            f"{html.escape(ENGINE_LABEL)} · всё обрабатывается локально</div>"
         )
 
         video_input.change(describe_file, inputs=video_input, outputs=file_info)

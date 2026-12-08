@@ -6,7 +6,7 @@ from pathlib import Path
 
 from videotranslator.glossary import load_glossary
 from videotranslator.languages import AUTO_CODE, LANGUAGES, format_duration
-from videotranslator.llama_backend import MODEL_LABEL
+from videotranslator.llama_backend import ENGINE_LABEL, MODEL_LABEL
 from videotranslator.pipeline import translate_video
 from videotranslator.types import JobOptions, JobResult
 
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     print("AI Video Translator")
     print(f"Файл:   {input_path}")
     print(f"Языки:  {args.source} -> {args.target}")
-    print(f"Модель: {MODEL_LABEL}")
+    print(f"Модель: {MODEL_LABEL} ({ENGINE_LABEL})")
     print("=" * 78)
     try:
         for event in translate_video(options):

@@ -9,6 +9,7 @@ BIN_DIR = ROOT_DIR / "bin"
 OUTPUTS_DIR = ROOT_DIR / "outputs"
 MODELS_DIR = ROOT_DIR / "models"
 LLAMA_DIR = ROOT_DIR / "llama"
+STRATA_DIR = ROOT_DIR / "strata"
 LOGS_DIR = ROOT_DIR / "logs"
 DICTIONARIES_DIR = ROOT_DIR / "dictionaries"
 
