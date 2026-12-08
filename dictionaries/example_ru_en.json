@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Пример RU→EN",
+  "source_lang": "ru",
+  "target_lang": "en",
+  "entries": [
+    {
+      "term": "собор",
+      "explanation": "главный христианский храм",
+      "variants": ["cathedral", "church"]
+    },
+    {
+      "term": "игумен",
+      "explanation": "настоятель монастыря",
+      "variants": ["hegumen", "abbot"]
+    }
+  ]
+}
