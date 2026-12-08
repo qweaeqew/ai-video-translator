@@ -1,6 +1,6 @@
 # AI Video Translator
 
-[English version](README.en.md)
+[English version](README.en.md) · [Changelog](CHANGELOG.md)
 
 Локальный переводчик видео и аудио в субтитры. Распознаёт речь на 21 языке, переводит на любой из них и встраивает субтитры в видеофайл отдельной дорожкой.
 

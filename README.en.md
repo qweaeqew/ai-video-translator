@@ -1,6 +1,6 @@
 # AI Video Translator
 
-[Русская версия](README.md)
+[Русская версия](README.md) · [Changelog](CHANGELOG.md)
 
 Local video/audio subtitle translator for Windows. Recognizes speech in 21 languages, translates it, and embeds subtitles into the video file as a separate selectable track.
 
