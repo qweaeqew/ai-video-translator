@@ -51,7 +51,7 @@ The **GigaChat 4 37B-A4B Q4_K_M** model (~23.3 GB) is downloaded automatically o
 
 If llama.cpp or ffmpeg were not downloaded automatically, place the binaries into `llama/` and `bin/` manually.
 
-> **Important:** GigaChat 4 requires a llama.cpp build with `gigachat4` architecture support (PR 32767). This project ships/downloads a compatible build; a stock llama.cpp release cannot load this model.
+> **Important:** GigaChat 4 requires a llama.cpp build with `gigachat4` architecture support (PR 32767). `install.bat` downloads a compatible build from GitHub Releases into `llama/`; a stock llama.cpp release cannot load this model.
 
 ### Manual installation
 
