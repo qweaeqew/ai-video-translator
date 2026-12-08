@@ -7,8 +7,7 @@ Local video/audio subtitle translator for Windows. Recognizes speech in 21 langu
 **Models**
 
 - **GigaAM-Multilingual-v2 (RNN-T)** — speech recognition, 21 languages, 776M params, built-in VAD and word-level timestamps.
-- **GigaChat 4 37B-A4B (Q4_K_M, GGUF)** — the default translation model, 37B total / 4B active parameters, Russian and English. Served by **RustingStrata** with MoE experts offloaded to RAM; supports CUDA on RTX 20/30/40 and Vulkan on older GPUs. License: Noncommercial 1.0.
-- **Hy-MT3-30B-A3B** — optional specialized translation model, 102 languages (Apache-2.0). Enable with `VT_MT_PROFILE=hy-mt3`; uses llama.cpp.
+- **GigaChat 4 37B-A4B (Q4_K_M, GGUF)** — the translation model, 37B total / 4B active parameters, Russian and English. Served by **RustingStrata** with MoE experts offloaded to RAM; supports CUDA on RTX 20/30/40 and Vulkan on older GPUs. License: Noncommercial 1.0.
 
 Everything runs on your machine. Video and audio are never uploaded. The internet is needed only to download models on the first run.
 
@@ -35,7 +34,7 @@ Everything runs on your machine. Video and audio are never uploaded. The interne
 - Python **3.12**.
 - NVIDIA GPU with at least 8 GB VRAM (12 GB recommended). RTX 20/30/40 and newer use CUDA when NVRTC is available (CUDA Toolkit), otherwise Vulkan. Part of the translation model lives in RAM.
 - **32 GB RAM** — practical minimum for GigaChat 4 37B Q4: the model file is about 23.3 GB.
-- About 40 GB of free disk space: environment, engines, ffmpeg and models (~25 GB).
+- About 40 GB of free disk space: environment, engine, ffmpeg and models (~25 GB).
 - Internet access on the first run.
 - GigaChat 4 37B is distributed under the **Noncommercial License 1.0** — personal use, not commercial projects.
 
@@ -45,15 +44,13 @@ Everything runs on your machine. Video and audio are never uploaded. The interne
 
 1. Install [Python 3.12](https://www.python.org/downloads/) and [Git for Windows](https://git-scm.com/download/win).
 2. Run `install.bat` from the project folder.
-3. Wait for it to finish. It creates `.venv`, installs PyTorch CUDA 12.8, GigaAM and Gradio, downloads RustingStrata into `strata/`, a GigaChat-compatible llama.cpp for Hy-MT3 into `llama/`, and ffmpeg into `bin/`.
+3. Wait for it to finish. It creates `.venv`, installs PyTorch CUDA 12.8, GigaAM and Gradio, downloads RustingStrata into `strata/`, and ffmpeg into `bin/`.
 
 The **GigaChat 4 37B-A4B Q4_K_M** model (~23.3 GB) is downloaded automatically on the first translation into `models/`. You can also download it in advance — see below.
 
-If RustingStrata, llama.cpp or ffmpeg were not downloaded automatically, place the binaries into `strata/`, `llama/` and `bin/` manually.
+If RustingStrata or ffmpeg were not downloaded automatically, place the binaries into `strata/` and `bin/` manually.
 
 > **Important:** GigaChat 4 runs on RustingStrata, which supports CUDA on older NVIDIA cards and falls back to Vulkan. `install.bat` downloads it into `strata/`.
->
-> Optional Hy-MT3 needs llama.cpp with GigaChat 4 support (PR 32767); `install.bat` downloads a compatible build into `llama/`.
 
 ### Manual installation
 
@@ -88,13 +85,6 @@ The browser opens at `http://127.0.0.1:7860`.
 4. Press **Translate video**.
 
 The first translation starts RustingStrata and loads the 23.3 GB model; the first CUDA run also compiles kernels (may take a few minutes). Later cues are processed without reloading while the app is open.
-
-To use the specialized Hy-MT3 model (102 languages, Apache-2.0):
-
-```bat
-set VT_MT_PROFILE=hy-mt3
-start.bat
-```
 
 Results are saved to `outputs/<date>_<file-name>/`:
 
@@ -217,7 +207,7 @@ For subtitles without translation, select the same source and target language �
    - up to 7 seconds per cue;
    - minimum ~0.9 seconds on screen;
    - no overlapping cues.
-4. **Translation** — RustingStrata with GigaChat 4 37B-A4B Q4_K_M in instant mode (`reasoning_effort: none`). MoE experts that do not fit in VRAM run on the CPU. CUDA is used on RTX 20/30/40 and newer; Vulkan on older GPUs. Cues are translated sequentially with source/target language names. If a glossary is selected, only matching terms are added: explanation and variants as optional hints. With `VT_MT_PROFILE=hy-mt3` the specialized Hy-MT3-30B-A3B is used via llama.cpp. If source and target are the same, translation is skipped.
+4. **Translation** — RustingStrata with GigaChat 4 37B-A4B Q4_K_M in instant mode (`reasoning_effort: none`). MoE experts that do not fit in VRAM run on the CPU. CUDA is used on RTX 20/30/40 and newer; Vulkan on older GPUs. Cues are translated sequentially with source/target language names. If a glossary is selected, only matching terms are added: explanation and variants as optional hints. If source and target are the same, translation is skipped.
 5. **Saving** — SRT/VTT/ASS; optional MP4/MKV muxing. ASS is generated for the video resolution with Arial + outline; sizes adapt to 1080p and vertical videos.
 6. **Embedding** — SRT is added to MP4 as a `mov_text` track or to MKV as `srt`; video and audio are stream-copied without re-encoding. The track is language-tagged and enabled by default, but can be switched off in the player. Burn-in (`--burn-in`) remains an optional CLI-only mode.
 
@@ -245,24 +235,20 @@ First run: download GigaAM (~1.5 GB) and GigaChat 4 37B (~23.3 GB), then load th
 |---|---|
 | `VT_PORT` | Gradio port, default `7860` |
 | `VT_DEVICE` | `auto`, `cuda` or `cpu` for GigaAM |
-| `VT_MT_PROFILE` | `gigachat` (default) or `hy-mt3` |
 | `VT_MT_MODEL` | Path to another GGUF translation model |
 | `VT_STRATA_BINARY` | Path to `rustingstrata.exe` if not in `strata/` |
 | `VT_MT_BACKEND` | `cuda`, `vulkan` or `hip` for RustingStrata; auto by default |
 | `VT_MT_VRAM_MARGIN` | Free VRAM to leave, MB, default `1024` |
 | `VT_MT_MTP` | Enable RustingStrata MTP drafting (`1`), off by default |
-| `VT_MT_CPU_MOE` | MoE layers on CPU for Hy-MT3/llama.cpp, default `999` |
 | `VT_MT_CTX` | Engine context size, default `4096` |
 | `VT_MT_THREADS` | CPU threads, default 10 |
 | `VT_MT_LOAD_TIMEOUT` | Model load timeout, default 1200 seconds |
 | `HF_TOKEN` | Hugging Face token if you hit download limits |
 | `HF_ENDPOINT` | Hugging Face mirror if the hub is unavailable |
-| `VT_LLAMA_SERVER` | Path to `llama-server.exe` for Hy-MT3 mode |
 
 Files:
 - GigaAM: `C:\Users\<user>\.cache\gigaam`.
 - GigaChat: `models/GigaChat4-37B-A4B-Q4_K_M.gguf`.
-- Hy-MT3 (optional): `models/Hy-MT3-30B-A3B-Q4_K_M.gguf`.
 - Engine log: `logs/engine.log`.
 
 If GigaChat is stored elsewhere, set `VT_MT_MODEL` before launch:
@@ -297,14 +283,14 @@ Reinstall if needed:
 .venv\Scripts\python.exe -m pip install torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cu128 --force-reinstall
 ```
 
-**llama-server / RustingStrata fails to start or crashes.**
-Check `logs/engine.log`. For RustingStrata make sure `strata/rustingstrata.exe` is present. The first CUDA run compiles kernels and may take several minutes. A recent NVIDIA driver is required; without NVRTC/CUDA the engine falls back to Vulkan. For Hy-MT3 check `llama/llama-server.exe` and its DLLs.
+**RustingStrata fails to start or crashes.**
+Check `logs/engine.log`. Make sure `strata/rustingstrata.exe` is present. The first CUDA run compiles kernels and may take several minutes. A recent NVIDIA driver is required; without NVRTC/CUDA the engine falls back to Vulkan.
 
 **Not enough RAM.**
-The 23.3 GB model + system + browser may not fit in 32 GB. Close other applications. If it still doesn't fit, use Hy-MT3-30B-A3B (19.5 GB) via `set VT_MT_PROFILE=hy-mt3` or a smaller 7B-Q8 model via `VT_MT_MODEL`.
+The 23.3 GB model + system + browser may not fit in 32 GB. Close other applications. If it still doesn't fit, use a smaller GGUF via `VT_MT_MODEL`.
 
 **Models won't download.**
-Check access to `cdn.chatwm.opensmodel.sberdevices.ru` (GigaAM) and `huggingface.co` (GigaChat/Hy-MT3). Set `HF_TOKEN` if you hit HF limits and `HF_ENDPOINT` if the hub is blocked. GigaAM is downloaded from Sber's CDN; there is no mirror.
+Check access to `cdn.chatwm.opensmodel.sberdevices.ru` (GigaAM) and `huggingface.co` (GigaChat). Set `HF_TOKEN` if you hit HF limits and `HF_ENDPOINT` if the hub is blocked. GigaAM is downloaded from Sber's CDN; there is no mirror.
 
 **No subtitles visible in the video.**
 If embedding is enabled, the track is inside the MP4/MKV but is not burned into the picture. Browsers may not show it — open the file in VLC/MPC or enable the track manually. If embedding fails, the UI shows a warning and the SRT/VTT files are still saved. Also check that the input has a video stream (no video is produced for MP3).
@@ -327,7 +313,7 @@ Windows Defender may scan the large `.gguf` on first read. Add the project folde
 - Hard-coded subtitles in the source video are not removed (OCR is not used).
 - Songs, poetry, loud music and overlapping speech are recognized worse.
 - GigaChat 4 37B can make mistakes with names, terms, irony and poetry. Proofread subtitles for critical projects.
-- GigaChat 4 37B is a general-purpose model, not a dedicated translator: paraphrasing and additions are possible. For maximum translation fidelity, switch to Hy-MT3.
+- GigaChat 4 37B is a general-purpose model, not a dedicated translator: paraphrasing and additions are possible. Proofread important fragments manually.
 - Timing is based on ASR word timestamps; very fast speech or noise can cause shifts.
 - GigaChat 37B with MoE experts in RAM is slower than compact models.
 - GPUs older than RTX 50 translate more slowly: 8 GB VRAM works via expert offloading, but speed is lower.
@@ -338,12 +324,10 @@ Windows Defender may scan the large `.gguf` on first read. Add the project folde
 
 - Project code — MIT (see `LICENSE`).
 - GigaAM — MIT, © SberDevices / GigaChat Team: <https://github.com/salute-developers/GigaAM>
-- Hy-MT3-30B-A3B — Apache-2.0, © Tencent Hunyuan: <https://huggingface.co/tencent/Hy-MT3-30B-A3B>
 - GigaChat 4 37B-A4B — Noncommercial License 1.0, © Giga: <https://huggingface.co/ai-sage/GigaChat4-37B-A4B>
 - GigaChat GGUF: <https://huggingface.co/ai-sage/GigaChat4-37B-A4B-GGUF>
 - RustingStrata — RustingStrata License 1.0, © Vasyl Trefilov: <https://github.com/RustingStudio/RustingStrata>
   — Uses RustingStrata by Vasyl Trefilov.
-- llama.cpp — MIT: <https://github.com/ggml-org/llama.cpp>
 - ffmpeg — gyan.dev build, ffmpeg license (LGPL/GPL depending on components).
 
 ---
@@ -355,8 +339,8 @@ app.py                     Gradio UI
 cli.py                     command line
 videotranslator/
   asr.py                   GigaAM
-  llama_backend.py         RustingStrata / llama-server launcher and HTTP client
-  translate.py             GigaChat 4 / Hy-MT3
+  engine_backend.py        RustingStrata launcher and HTTP client
+  translate.py             GigaChat 4
   subtitles.py             cue building, SRT/VTT/ASS
   ffmpeg_tools.py          audio extraction and streaming
   pipeline.py              end-to-end pipeline
@@ -367,8 +351,7 @@ start.bat                  launch GUI
 cli.bat                    launch CLI
 bin/                       ffmpeg.exe, ffprobe.exe
 strata/                    rustingstrata.exe
-llama/                     llama-server.exe, DLLs, CUDA runtime (Hy-MT3)
-models/                    GigaChat4-37B-A4B-Q4_K_M.gguf (+ optional Hy-MT3)
+models/                    GigaChat4-37B-A4B-Q4_K_M.gguf
 dictionaries/              user JSON glossaries
 logs/                      engine log
 outputs/                   results

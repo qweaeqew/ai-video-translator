@@ -6,7 +6,7 @@ from pathlib import Path
 
 from videotranslator.glossary import load_glossary
 from videotranslator.languages import AUTO_CODE, LANGUAGES, format_duration
-from videotranslator.llama_backend import ENGINE_LABEL, MODEL_LABEL
+from videotranslator.engine_backend import ENGINE_LABEL, MODEL_LABEL
 from videotranslator.pipeline import translate_video
 from videotranslator.types import JobOptions, JobResult
 
@@ -20,7 +20,7 @@ def _print_progress(fraction: float, message: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Локальный переводчик видео: GigaAM-Multilingual-v2 + GigaChat 4 / Hy-MT3",
+        description="Локальный переводчик видео: GigaAM-Multilingual-v2 + GigaChat 4",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Пример:\n  python cli.py video.mp4 -t en --bilingual\n",
     )

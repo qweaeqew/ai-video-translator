@@ -18,7 +18,7 @@ class Language:
         return f"{self.ru_name} — {self.code}"
 
 
-# The 21 languages supported by GigaAM-Multilingual-v2. Hy-MT3 supports all of them.
+# The 21 languages supported by GigaAM-Multilingual-v2.
 LANGUAGES: dict[str, Language] = {
     "ru": Language("ru", "Русский", "Russian"),
     "en": Language("en", "Английский", "English"),

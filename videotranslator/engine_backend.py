@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from .config import LLAMA_DIR, LOGS_DIR, MODELS_DIR, ROOT_DIR, STRATA_DIR
+from .config import LOGS_DIR, MODELS_DIR, ROOT_DIR, STRATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -28,60 +28,27 @@ class ModelProfile:
     label: str
     size_gb: float
     min_bytes: int
-    prompt_style: str
     license_name: str
-    engine: str = "llama"
-    extra_server_args: tuple[str, ...] = ()
-    reasoning_off: bool = False
 
 
-PROFILES: dict[str, ModelProfile] = {
-    "gigachat": ModelProfile(
-        key="gigachat",
-        repo="ai-sage/GigaChat4-37B-A4B-GGUF",
-        hf_filename="GigaChat4-37B-A4B-Q4_K_M/GigaChat4-37B-A4B-Q4_K_M.gguf",
-        local_name="GigaChat4-37B-A4B-Q4_K_M.gguf",
-        label="GigaChat 4 37B-A4B Q4_K_M",
-        size_gb=23.3,
-        min_bytes=20_000_000_000,
-        prompt_style="chat",
-        license_name="Noncommercial License 1.0",
-        engine="strata",
-        extra_server_args=(),
-        reasoning_off=True,
-    ),
-    "hy-mt3": ModelProfile(
-        key="hy-mt3",
-        repo="tencent/Hy-MT3-30B-A3B-GGUF",
-        hf_filename="Hy-MT3-30B-A3B-Q4_K_M.gguf",
-        local_name="Hy-MT3-30B-A3B-Q4_K_M.gguf",
-        label="Hy-MT3-30B-A3B Q4_K_M",
-        size_gb=19.5,
-        min_bytes=15_000_000_000,
-        prompt_style="nmt",
-        license_name="Apache-2.0",
-    ),
-}
+PROFILE = ModelProfile(
+    key="gigachat",
+    repo="ai-sage/GigaChat4-37B-A4B-GGUF",
+    hf_filename="GigaChat4-37B-A4B-Q4_K_M/GigaChat4-37B-A4B-Q4_K_M.gguf",
+    local_name="GigaChat4-37B-A4B-Q4_K_M.gguf",
+    label="GigaChat 4 37B-A4B Q4_K_M",
+    size_gb=23.3,
+    min_bytes=20_000_000_000,
+    license_name="Noncommercial License 1.0",
+)
 
-
-def _profile_key() -> str:
-    key = os.environ.get("VT_MT_PROFILE", "gigachat").strip().lower()
-    return key if key in PROFILES else "gigachat"
-
-
-PROFILE = PROFILES[_profile_key()]
 MODEL_LABEL = PROFILE.label
 MODEL_SIZE_GB = PROFILE.size_gb
 MODEL_LICENSE = PROFILE.license_name
 MODEL_REPO = PROFILE.repo
 MODEL_FILE = PROFILE.local_name
 MODEL_MIN_BYTES = PROFILE.min_bytes
-ENGINE_LABEL = "RustingStrata" if PROFILE.engine == "strata" else "llama.cpp"
-
-
-def active_profile() -> ModelProfile:
-    return PROFILE
-
+ENGINE_LABEL = "RustingStrata"
 
 _SERVER = None
 _PORT: Optional[int] = None
@@ -92,7 +59,7 @@ _LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def _create_job_object():
-    """Windows Job Object that kills llama-server when this process exits."""
+    """Windows Job Object that kills the engine process when this process exits."""
     if os.name != "nt":
         return None
     try:
@@ -153,7 +120,7 @@ def _create_job_object():
             return None
         return job
     except Exception as exc:
-        logger.warning("Не удалось создать Job Object для llama-server: %s", exc)
+        logger.warning("Не удалось создать Job Object для движка: %s", exc)
         return None
 
 
@@ -169,7 +136,7 @@ def _assign_to_job(job, proc) -> bool:
         kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
         return bool(kernel32.AssignProcessToJobObject(job, int(proc._handle)))
     except Exception as exc:
-        logger.warning("Не удалось привязать llama-server к Job Object: %s", exc)
+        logger.warning("Не удалось привязать движок к Job Object: %s", exc)
         return False
 
 
@@ -183,37 +150,20 @@ def model_path() -> Path:
 
 
 def server_binary() -> Path:
-    if PROFILE.engine == "strata":
-        override = os.environ.get("VT_STRATA_BINARY")
-        if override:
-            return Path(override).expanduser()
-        local = STRATA_DIR / ("rustingstrata.exe" if os.name == "nt" else "rustingstrata")
-        if local.is_file():
-            return local
-        import shutil
-
-        found = shutil.which("rustingstrata")
-        if found:
-            return Path(found)
-        raise RuntimeError(
-            "rustingstrata не найден. Запустите install.bat или скачайте "
-            "RustingStrata и положите rustingstrata.exe в папку strata."
-        )
-
-    override = os.environ.get("VT_LLAMA_SERVER")
+    override = os.environ.get("VT_STRATA_BINARY")
     if override:
         return Path(override).expanduser()
-    local = LLAMA_DIR / ("llama-server.exe" if os.name == "nt" else "llama-server")
+    local = STRATA_DIR / ("rustingstrata.exe" if os.name == "nt" else "rustingstrata")
     if local.is_file():
         return local
     import shutil
 
-    found = shutil.which("llama-server")
+    found = shutil.which("rustingstrata")
     if found:
         return Path(found)
     raise RuntimeError(
-        "llama-server не найден. Запустите install.bat или скачайте Windows CUDA сборку "
-        "llama.cpp и положите её в папку llama (нужен llama-server.exe)."
+        "rustingstrata не найден. Запустите install.bat или скачайте "
+        "RustingStrata и положите rustingstrata.exe в папку strata."
     )
 
 
@@ -288,7 +238,7 @@ def _health(port: int, timeout: float = 2.0) -> bool:
 
 
 def start_server() -> int:
-    """Start the active translation engine and return its local port."""
+    """Start RustingStrata and return its local port."""
     global _SERVER, _PORT, _LOG_HANDLE
     with _LOCK:
         if _SERVER is not None and _SERVER.poll() is None and _PORT and _health(_PORT):
@@ -300,64 +250,35 @@ def start_server() -> int:
         port = _free_port()
         ctx = int(os.environ.get("VT_MT_CTX", "4096"))
         threads = int(os.environ.get("VT_MT_THREADS", str(max(4, (os.cpu_count() or 8) - 2))))
+        backend = os.environ.get("VT_MT_BACKEND", "").strip()
+        vram_margin = os.environ.get("VT_MT_VRAM_MARGIN", "1024").strip()
+        mtp = os.environ.get("VT_MT_MTP", "").strip()
 
-        if PROFILE.engine == "strata":
-            backend = os.environ.get("VT_MT_BACKEND", "").strip()
-            vram_margin = os.environ.get("VT_MT_VRAM_MARGIN", "1024").strip()
-            mtp = os.environ.get("VT_MT_MTP", "").strip()
-            cmd = [
-                str(binary),
-                "serve",
-                "--model",
-                str(path),
-                "--gpu",
-                "--addr",
-                f"127.0.0.1:{port}",
-                "--ctx",
-                str(ctx),
-                "--no-webui",
-                "--alias",
-                PROFILE.key,
-                "--threads",
-                str(threads),
-            ]
-            if backend:
-                cmd.extend(["--backend", backend])
-            if vram_margin:
-                cmd.extend(["--vram-margin", vram_margin])
-            if mtp:
-                cmd.extend(["--mtp", mtp])
-            os.environ["STRATA_NO_UPDATE_CHECK"] = "1"
-            logger.info("Запускаю RustingStrata: %s", " ".join(cmd))
-        else:
-            n_cpu_moe = int(os.environ.get("VT_MT_CPU_MOE", "999"))
-            cmd = [
-                str(binary),
-                "-m",
-                str(path),
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(port),
-                "-c",
-                str(ctx),
-                "-ngl",
-                "999",
-                "--n-cpu-moe",
-                str(n_cpu_moe),
-                "-np",
-                "1",
-                "--jinja",
-                *PROFILE.extra_server_args,
-                "--no-webui",
-                "-t",
-                str(threads),
-                "-ub",
-                "512",
-                "-b",
-                "512",
-            ]
-            logger.info("Запускаю llama-server: %s", " ".join(cmd))
+        cmd = [
+            str(binary),
+            "serve",
+            "--model",
+            str(path),
+            "--gpu",
+            "--addr",
+            f"127.0.0.1:{port}",
+            "--ctx",
+            str(ctx),
+            "--no-webui",
+            "--alias",
+            PROFILE.key,
+            "--threads",
+            str(threads),
+        ]
+        if backend:
+            cmd.extend(["--backend", backend])
+        if vram_margin:
+            cmd.extend(["--vram-margin", vram_margin])
+        if mtp:
+            cmd.extend(["--mtp", mtp])
+        os.environ["STRATA_NO_UPDATE_CHECK"] = "1"
+        logger.info("Запускаю RustingStrata: %s", " ".join(cmd))
+
         log_path = LOGS_DIR / "engine.log"
         if _LOG_HANDLE is not None:
             try:
@@ -463,11 +384,8 @@ def chat(
         "top_p": 1.0,
         "max_tokens": int(max_tokens),
         "stream": False,
+        "reasoning_effort": "medium" if reasoning else "none",
     }
-    if PROFILE.engine == "strata":
-        payload["reasoning_effort"] = "medium" if reasoning else "none"
-    elif PROFILE.reasoning_off:
-        payload["chat_template_kwargs"] = {"reasoning": bool(reasoning) if reasoning is not None else False}
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}/v1/chat/completions",

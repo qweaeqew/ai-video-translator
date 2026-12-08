@@ -33,18 +33,18 @@ if errorlevel 1 (
 )
 
 if not exist ".venv\Scripts\python.exe" (
-  echo [1/7] Creating virtual environment...
+  echo [1/6] Creating virtual environment...
   py -3.12 -m venv .venv
   if errorlevel 1 goto error
 ) else (
-  echo [1/7] Virtual environment already exists.
+  echo [1/6] Virtual environment already exists.
 )
 
-echo [2/7] Updating pip...
+echo [2/6] Updating pip...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip setuptools wheel
 if errorlevel 1 goto error
 
-echo [3/7] Installing PyTorch...
+echo [3/6] Installing PyTorch...
 where nvidia-smi >nul 2>nul
 if errorlevel 1 (
   echo      No NVIDIA GPU found - installing the CPU build.
@@ -55,11 +55,11 @@ if errorlevel 1 (
 )
 if errorlevel 1 goto error
 
-echo [4/7] Installing GigaAM and Gradio...
+echo [4/6] Installing GigaAM and Gradio...
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto error
 
-echo [5/7] Checking RustingStrata...
+echo [5/6] Checking RustingStrata...
 if exist strata\rustingstrata.exe (
   echo      rustingstrata.exe is already installed.
 ) else (
@@ -70,18 +70,7 @@ if exist strata\rustingstrata.exe (
   )
 )
 
-echo [6/7] Checking llama.cpp...
-if exist "llama\llama-server.exe" (
-  echo      llama-server.exe is already installed.
-) else (
-  echo      Downloading llama.cpp CUDA build...
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\download_llama.ps1"
-  if errorlevel 1 (
-    echo [WARNING] Could not download llama.cpp. Install it into the llama folder manually.
-  )
-)
-
-echo [7/7] Checking ffmpeg...
+echo [6/6] Checking ffmpeg...
 if exist "bin\ffmpeg.exe" if exist "bin\ffprobe.exe" (
   echo      ffmpeg and ffprobe are already installed.
 ) else (

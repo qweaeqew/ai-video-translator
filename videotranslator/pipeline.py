@@ -21,7 +21,7 @@ from .ffmpeg_tools import (
     probe_media,
 )
 from .languages import LANGUAGES
-from .llama_backend import ENGINE_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
+from .engine_backend import ENGINE_LABEL, MODEL_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
 from .subtitles import (
     build_cues,
     to_ass,
@@ -30,7 +30,7 @@ from .subtitles import (
     to_vtt,
     words_from_segments,
 )
-from .translate import HyMTTranslator, MODEL_LABEL
+from .translate import GigaChatTranslator
 from .types import Cue, JobOptions, JobResult, ProgressEvent
 
 logger = logging.getLogger(__name__)
@@ -218,7 +218,7 @@ def translate_video(options: JobOptions) -> Iterator[ProgressEvent]:
             "Исходный и целевой языки совпадают — перевод не требуется.",
         )
     else:
-        translator = HyMTTranslator()
+        translator = GigaChatTranslator()
         with ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(translator.load)
             yield from _await_future(

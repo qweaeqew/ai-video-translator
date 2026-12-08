@@ -32,7 +32,7 @@ from videotranslator.languages import (
     source_choices,
     target_choices,
 )
-from videotranslator.llama_backend import ENGINE_LABEL, MODEL_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
+from videotranslator.engine_backend import ENGINE_LABEL, MODEL_LABEL, MODEL_LICENSE, MODEL_SIZE_GB
 from videotranslator.pipeline import translate_video
 from videotranslator.types import JobOptions, JobResult
 

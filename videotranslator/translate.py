@@ -4,32 +4,12 @@ import logging
 import re
 from typing import Iterator, Optional
 
+from .engine_backend import chat, ensure_model, start_server
 from .glossary import Glossary
 from .languages import LANGUAGES, lang_name_en
-from .llama_backend import MODEL_LABEL, active_profile, chat, ensure_model, start_server
 
 logger = logging.getLogger(__name__)
 
-_PROMPT = (
-    "Translate the following text into {lang}. Note that you should only output "
-    "the translated result without any additional explanation:\n\n{text}"
-)
-_PROMPT_WITH_GLOSSARY = (
-    "Translate the following text into {lang}. Note that you should only output "
-    "the translated result without any additional explanation.\n\n"
-    "Optional glossary hints — use them only when they fit the context; "
-    "they are suggestions, not mandatory:\n{hints}\n\n"
-    "Text:\n{text}"
-)
-_STRICT_PROMPT = (
-    "Translate the following subtitle into {lang}. Output only the translation, "
-    "without quotes or comments:\n\n{text}"
-)
-_STRICT_PROMPT_WITH_GLOSSARY = (
-    "Translate the following subtitle into {lang}. Output only the translation, "
-    "without quotes or comments. Glossary hints are optional suggestions:\n"
-    "{hints}\n\nText:\n{text}"
-)
 _CHAT_SYSTEM = (
     "You are a professional subtitle translator. Translate accurately and naturally, "
     "preserving meaning, names, numbers, tone and punctuation. Output only the translation. "
@@ -52,8 +32,8 @@ _PREFIX_RE = re.compile(
 _WS_RE = re.compile(r"[ \t\u00a0]+")
 
 
-class HyMTTranslator:
-    """GigaChat 4 / Hy-MT3 via a persistent llama.cpp server."""
+class GigaChatTranslator:
+    """GigaChat 4 via a persistent RustingStrata server."""
 
     def load(self) -> None:
         ensure_model()
@@ -96,49 +76,33 @@ class HyMTTranslator:
         target_code: str,
         glossary: Optional[Glossary] = None,
     ) -> str:
-        profile = active_profile()
         lang = lang_name_en(target_code)
         hints = glossary.hints_for(text, target_code) if glossary else ""
         max_tokens = min(512, max(96, int(len(text) * 1.35) + 48))
-
-        if profile.prompt_style == "chat":
-            source_name = (
-                lang_name_en(source_code) if source_code in LANGUAGES else "the source language"
-            )
-            glossary_block = (
-                "Optional glossary hints (use only if they fit; not mandatory):\n"
-                f"{hints}\n\n"
-                if hints
-                else ""
-            )
-            prompt = _CHAT_PROMPT.format(
-                source=source_name,
-                target=lang,
-                glossary=glossary_block,
-                text=text,
-            )
-            strict = _CHAT_STRICT.format(
-                source=source_name,
-                target=lang,
-                glossary=glossary_block,
-                text=text,
-            )
-            system = _CHAT_SYSTEM
-        else:
-            prompt = (
-                _PROMPT_WITH_GLOSSARY.format(lang=lang, hints=hints, text=text)
-                if hints
-                else _PROMPT.format(lang=lang, text=text)
-            )
-            strict = (
-                _STRICT_PROMPT_WITH_GLOSSARY.format(lang=lang, hints=hints, text=text)
-                if hints
-                else _STRICT_PROMPT.format(lang=lang, text=text)
-            )
-            system = None
+        source_name = (
+            lang_name_en(source_code) if source_code in LANGUAGES else "the source language"
+        )
+        glossary_block = (
+            "Optional glossary hints (use only if they fit; not mandatory):\n"
+            f"{hints}\n\n"
+            if hints
+            else ""
+        )
+        prompt = _CHAT_PROMPT.format(
+            source=source_name,
+            target=lang,
+            glossary=glossary_block,
+            text=text,
+        )
+        strict = _CHAT_STRICT.format(
+            source=source_name,
+            target=lang,
+            glossary=glossary_block,
+            text=text,
+        )
 
         try:
-            raw = chat(prompt, max_tokens=max_tokens, system=system)
+            raw = chat(prompt, max_tokens=max_tokens, system=_CHAT_SYSTEM)
         except Exception as exc:
             logger.warning("Перевод реплики не удался: %s", exc)
             raw = ""
@@ -147,7 +111,7 @@ class HyMTTranslator:
             return cleaned
 
         try:
-            raw = chat(strict, max_tokens=max_tokens, temperature=0.3, system=system)
+            raw = chat(strict, max_tokens=max_tokens, temperature=0.3, system=_CHAT_SYSTEM)
         except Exception as exc:
             logger.warning("Повторный перевод не удался: %s", exc)
             raw = ""
