@@ -33,7 +33,7 @@ Everything runs on your machine. Video and audio are never uploaded. The interne
 
 - Windows 10/11 (tested on Windows 11).
 - Python **3.12**.
-- NVIDIA GPU with at least 8 GB VRAM (12 GB recommended). RTX 20/30/40 and newer use CUDA when NVRTC is available (CUDA Toolkit), otherwise Vulkan; GTX 10-series and older use Vulkan. Part of the translation model lives in RAM.
+- NVIDIA GPU with at least 8 GB VRAM (12 GB recommended). RTX 20/30/40 and newer use CUDA when NVRTC is available (CUDA Toolkit), otherwise Vulkan. Part of the translation model lives in RAM.
 - **32 GB RAM** — practical minimum for GigaChat 4 37B Q4: the model file is about 23.3 GB.
 - About 40 GB of free disk space: environment, engines, ffmpeg and models (~25 GB).
 - Internet access on the first run.
